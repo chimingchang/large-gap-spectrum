@@ -20,7 +20,7 @@ strict complementarity proves uniqueness of the primal solution.
 """
 from flint import arb, arb_mat, ctx
 
-from .simplex import poly_real_roots
+from .simplex import leading_sign, poly_real_roots
 
 
 class State:
@@ -31,7 +31,7 @@ class State:
         return f"State({self.br},{self.kind},E={float(self.E):.6f},D={float(self.D):.3e})"
 
 
-def structure_from_simplex(sx, ctol=0.3):
+def structure_from_simplex(sx, ctol=0.03):
     """Cluster the allowed basic columns of an (excluded-side) simplex solution."""
     prob, g = sx.prob, sx.g
     per = {}
@@ -45,13 +45,22 @@ def structure_from_simplex(sx, ctol=0.3):
         lo, hi, moves = prob.domain(br, g)
         lo = lo.mid()
         lst.sort(key=lambda t: float(t[0]))
-        tol = ctol if hi is None else 0.08
+        tol = ctol if hi is None else min(ctol, 0.02)
+        # two simplex columns straddling one double zero: closer than `tol`, or much
+        # closer to each other than to any other column on the branch (the bracket
+        # around a high-lying zero can be wide while the zeros are far apart)
+        Es = [float(E) for E, _ in lst]
+        gaps = [Es[i + 1] - Es[i] for i in range(len(Es) - 1)]
         clusters = [[lst[0]]]
-        for E, D in lst[1:]:
-            if float(E - clusters[-1][-1][0]) < tol:
-                clusters[-1].append((E, D))
+        for i in range(1, len(lst)):
+            gp = gaps[i - 1]
+            before = gaps[i - 2] if i >= 2 else float("inf")
+            after = gaps[i] if i < len(gaps) else float("inf")
+            lone_pair = len(clusters[-1]) == 1 and min(before, after) < float("inf") and gp < 0.2 * min(before, after)
+            if gp < tol or lone_pair:
+                clusters[-1].append(lst[i])
             else:
-                clusters.append([(E, D)])
+                clusters.append([lst[i]])
         for cl in clusters:
             Dt = sum((D for _, D in cl), arb(0))
             if float(cl[0][0] - lo) < 1e-12:
@@ -175,10 +184,42 @@ class Extremal:
             s.E, s.D = E, D
         self.beta = list(snap[2])
 
+    def _wref(self, s):
+        """Natural unit of the weight of a state: |vac| / |column| (preconditioned)."""
+        q = self._q(s)
+        return (max(abs(self.vac[i, 0]) for i in range(self.n)) / max(abs(q[i, 0]) for i in range(self.n))).mid()
+
     def _scales(self):
-        sc = [arb(1)] + [abs(s.D) for s in self.states] + [arb(1) for s in self.states if s.kind == "int"]
+        sc = [arb(1)]
+        for s in self.states:
+            d = abs(s.D)
+            floor = 1e-12 * self._wref(s)
+            sc.append(d if d > floor else floor)
+        sc += [arb(1) for s in self.states if s.kind == "int"]
         bm = max(abs(b) for b in self.beta)
         return sc + [bm] * self.n
+
+    def add_state(self, br, E):
+        """Active-set step: insert a (nearly) zero-weight state where the functional was
+        found negative.  The KKT system stays square; Newton then decides its weight."""
+        lo, hi, moves = self.prob.domain(br, self.g)
+        E = E if isinstance(E, arb) else arb(E)
+        if abs(float(E - lo)) < 1e-9 * (1 + abs(float(E))):
+            s = State(br, "gap" if moves else "edge", lo.mid(), arb(0))
+        elif hi is not None and abs(float(E - hi)) < 1e-9 * (1 + abs(float(E))):
+            s = State(br, "edge", hi.mid(), arb(0))
+        else:
+            s = State(br, "int", E.mid(), arb(0))
+        s.D = (1e-14 * self._wref(s)).mid()
+        self.states.append(s)
+        return s
+
+    def drop_negligible(self, rel=1e-40):
+        """Remove states whose weight has collapsed (relative to their natural unit)."""
+        keep = [s for s in self.states if s.D > rel * self._wref(s)]
+        removed = len(self.states) - len(keep)
+        self.states = keep
+        return removed
 
     def _valid(self):
         for s in self.states:
@@ -192,7 +233,8 @@ class Extremal:
     def newton(self, maxit=60, verbose=False):
         """Damped Newton with the affine-invariant natural monotonicity test.
         Returns True on convergence to working precision."""
-        small = arb(2) ** (-(ctx.prec * 3) // 5)
+        small = arb(2) ** (-ctx.prec // 3)
+        self.last_step = None
 
         def snorm(du, sc):
             return max(abs(d) / s for d, s in zip(du, sc)).mid()
@@ -209,6 +251,7 @@ class Extremal:
             du = [(-(Jinv * F))[i, 0].mid() for i in range(m)]
             sc = self._scales()
             n0 = snorm(du, sc)
+            self.last_step = float(n0)
             if n0 < small:
                 self._apply(du, arb(1))
                 return True
@@ -270,13 +313,8 @@ class Extremal:
                 cand += crit
                 if hi is not None:
                     cand.append(hi.mid())
-            if hi is None:
-                lead = [c.mid() for c in p.coeffs()]
-                chop = max(abs(c) for c in lead) * arb(2) ** (-ctx.prec // 2)
-                while lead and abs(lead[-1]) < chop:
-                    lead.pop()
-                if lead and lead[-1] < 0:
-                    return {"ok": False, "reason": f"functional negative at large E on branch {br}"}
+            if hi is None and leading_sign(p) < 0:
+                return {"ok": False, "reason": f"functional negative at large E on branch {br}", "far_branch": br}
             for E in cand:
                 if any(abs(float(E - s.E)) < 1e-9 * (1 + abs(float(E))) for s in zeros.get(br, [])):
                     continue
@@ -296,7 +334,7 @@ class Extremal:
         V = arb_mat(self.n, k, [cols[j][i] for i in range(self.n) for j in range(k)])
         det = (V.transpose() * V).det()
         indep = bool(det > 0)
-        ok = bool(minD > 0) and worst > -1e-25 and indep
+        ok = bool(minD > 0) and worst > -float((arb(2) ** (-ctx.prec // 4)).mid()) and indep
         return {"ok": ok, "minD": float(minD), "worst": worst, "where": where, "margin": margin,
                 "vac": float((abs(vacval) / vscale).mid()) if not vscale.is_zero() else 0.0,
                 "independent": indep, "n_states": k, "n_eq": self.n}
@@ -305,15 +343,22 @@ class Extremal:
         """Spectrum rows (branch, kind, E, D, d = D exp(2 pi (E + a)))."""
         rows = []
         twopi = 2 * arb.pi()
-        for s in sorted(self.states, key=lambda s: (str(type(s.br)), s.br if s.br != "inf" else 0, float(s.E))):
-            if s.br == "inf":
+        def rank(s):
+            if isinstance(s.br, int):
+                return (0, s.br, float(s.E))
+            if isinstance(s.br, tuple):
+                return (1 if s.br[0] == "tail" else 2, s.br[1], float(s.E))
+            return (3, 0, float(s.E))
+
+        for s in sorted(self.states, key=rank):
+            if not isinstance(s.br, int):
                 rows.append((s.br, s.kind, s.E, s.D, None))
             else:
                 rows.append((s.br, s.kind, s.E, s.D, s.D * (twopi * (s.E + self.prob.a)).exp()))
         return rows
 
 
-def from_simplex(sx, ctol=0.3):
+def from_simplex(sx, ctol=0.03):
     """Build the Newton problem from an excluded-side simplex solution."""
     states = structure_from_simplex(sx, ctol)
     y = sx.multipliers()

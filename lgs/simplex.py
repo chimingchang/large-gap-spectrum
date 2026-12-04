@@ -16,8 +16,7 @@ polynomial  E -> y.col(J, E)  on each spin branch.
 All arithmetic is done on Arb midpoints at ctx.prec bits (radii are discarded after each
 update); the final answers are re-derived and checked by extremal.py.
 """
-import time
-
+import numpy as np
 from flint import arb, arb_mat, acb_poly, ctx
 
 
@@ -42,11 +41,19 @@ def poly_real_roots(p, lo, hi=None):
     if len(cs) <= 1:
         return []
     lead = abs(cs[-1])
-    ap = acb_poly([c / lead for c in cs])
+    cs = [c / lead for c in cs]
     rts = None
-    for mult in (2, 8, 32):
+    for attempt in range(4):
+        if attempt:
+            # a multiple root (or a cluster tighter than the working precision) defeats
+            # isolation; split it with a tiny deterministic relative perturbation.
+            # This moves simple roots by far less than any tolerance used downstream.
+            eps = arb(2) ** (-(ctx.prec // (2 + attempt)))
+            pc = [c * (1 + eps * (((7919 * (i + 1) * attempt) % 201) - 100) / 100) for i, c in enumerate(cs)]
+        else:
+            pc = cs
         try:
-            rts = ap.roots(tol=arb(2) ** (-ctx.prec // 4), maxprec=mult * ctx.prec)
+            rts = acb_poly([c.mid() for c in pc]).roots(tol=arb(2) ** (-ctx.prec // 4), maxprec=8 * ctx.prec)
             break
         except Exception:
             continue
@@ -63,6 +70,22 @@ def poly_real_roots(p, lo, hi=None):
     return sorted(out, key=float)
 
 
+def leading_sign(p):
+    """Sign of an arb_poly at +infinity, ignoring numerically vanishing top coefficients."""
+    cs = [c.mid() for c in p.coeffs()]
+    if not cs:
+        return 0
+    big = max(abs(c) for c in cs)
+    if big.is_zero():
+        return 0
+    chop = big * arb(2) ** (-ctx.prec // 2)
+    while cs and abs(cs[-1]) < chop:
+        cs.pop()
+    if len(cs) <= 1:
+        return 0
+    return 1 if cs[-1] > 0 else -1
+
+
 class Simplex:
     def __init__(self, prob, Linv, verbose=False):
         self.prob = prob
@@ -73,32 +96,49 @@ class Simplex:
         bs = max(abs(b[i, 0]) for i in range(n))
         self.bscale = bs.mid()
         self.b = (b / self.bscale).mid()
-        # columns: artificial first
         self.lab = []      # (br, E) or ('art', k)
-        self.q = []        # arb_mat n x 1
+        self.q = []        # arb_mat n x 1, max-abs normalised
         self.scale = []    # arb: q = Linv col / scale
-        self.blocks = []   # list of (start, arb_mat n x m) for pricing
-        self._pending = []
+        self.Qf = np.zeros((n, 4 * n + 64))
+        self.costf = np.zeros(self.Qf.shape[1])
+        self.g = None
+        self._lo = {}
         for k in range(n):
-            s = 1 if self.b[k, 0] >= 0 else -1
-            e = arb_mat(n, 1, [arb(s if i == k else 0) for i in range(n)])
+            sgn = 1 if self.b[k, 0] >= 0 else -1
+            e = arb_mat(n, 1, [arb(sgn if i == k else 0) for i in range(n)])
             self._add(("art", k), e, arb(1))
         self.basis = list(range(n))
         self.Binv = arb_mat(n, n, [arb((1 if self.b[i, 0] >= 0 else -1) if i == j else 0)
                                    for i in range(n) for j in range(n)])
         self.x = [abs(self.b[i, 0]) for i in range(n)]
-        self.g = None
-        self._lo = {}
         self.npiv = 0
         self._since_refac = 0
 
     # ---------------------------------------------------------------- columns
+    def _cost_of(self, lab):
+        if lab[0] == "art":
+            return 1
+        if self.g is None:
+            return 0
+        br, E = lab
+        if br not in self._lo:
+            self._lo[br] = self.prob.domain(br, self.g)[0].mid()
+        return 0 if E >= self._lo[br] else 1
+
     def _add(self, lab, q, scale):
+        j = len(self.q)
+        if j >= self.Qf.shape[1]:
+            self.Qf = np.hstack([self.Qf, np.zeros_like(self.Qf)])
+            self.costf = np.concatenate([self.costf, np.zeros_like(self.costf)])
         self.lab.append(lab)
         self.q.append(q)
         self.scale.append(scale)
-        self._pending.append(len(self.q) - 1)
-        return len(self.q) - 1
+        self.Qf[:, j] = [float(q[i, 0]) for i in range(self.n)]
+        self.costf[j] = self._cost_of(lab)
+        return j
+
+    def _pop(self):
+        self.lab.pop(); self.q.pop(); self.scale.pop()
 
     def add_state(self, br, E):
         E = E if isinstance(E, arb) else arb(E)
@@ -106,23 +146,32 @@ class Simplex:
         s = max(abs(c[i, 0]) for i in range(self.n)).mid()
         return self._add((br, E.mid()), (c / s).mid(), s)
 
-    def _flush(self):
-        if not self._pending:
-            return
-        idx = self._pending
-        m = len(idx)
-        M = arb_mat(self.n, m, [self.q[j][i, 0] for i in range(self.n) for j in idx])
-        self.blocks.append((idx[:], M))
-        self._pending = []
-
     def cost(self, j):
-        lab = self.lab[j]
-        if lab[0] == "art":
-            return 1
-        br, E = lab
-        if br not in self._lo:
-            self._lo[br] = self.prob.domain(br, self.g)[0].mid()
-        return 0 if E >= self._lo[br] else 1
+        return int(self.costf[j])
+
+    def set_gap(self, g):
+        self.g = g if isinstance(g, arb) else arb(g)
+        self._lo = {}
+        for j, lab in enumerate(self.lab):
+            self.costf[j] = self._cost_of(lab)
+
+    def purge(self, y, keep):
+        """Drop the least useful non-basic state columns, keeping about `keep`."""
+        m = len(self.q)
+        yf = np.array([float(y[0, i]) for i in range(self.n)])
+        rc = yf @ self.Qf[:, :m] - self.costf[:m]
+        inb = set(self.basis)
+        cand = [j for j in range(m) if j not in inb and self.lab[j][0] != "art"]
+        cand.sort(key=lambda j: -rc[j])
+        keepset = set(cand[:keep]) | inb | {j for j in range(m) if self.lab[j][0] == "art"}
+        order = sorted(keepset)
+        remap = {j: k for k, j in enumerate(order)}
+        self.lab = [self.lab[j] for j in order]
+        self.q = [self.q[j] for j in order]
+        self.scale = [self.scale[j] for j in order]
+        self.Qf[:, :len(order)] = self.Qf[:, order]
+        self.costf[:len(order)] = self.costf[order]
+        self.basis = [remap[j] for j in self.basis]
 
     # ---------------------------------------------------------------- simplex
     def multipliers(self):
@@ -138,6 +187,9 @@ class Simplex:
         self.Binv = B.inv().mid()
         xb = self.Binv * self.b
         self.x = [xb[i, 0].mid() for i in range(n)]
+        for i in range(n):
+            if self.x[i] < 0:
+                self.x[i] = arb(0)
         self._since_refac = 0
 
     def pivot(self, j_in):
@@ -159,36 +211,41 @@ class Simplex:
             self.x[i] = (self.x[i] - theta * w[i, 0]).mid() if i != r else theta
             if self.x[i] < 0:
                 self.x[i] = arb(0)
-        # Binv <- Binv - u * Binv[r, :],  u = (w - e_r) / w_r
         u = arb_mat(n, 1, [(w[i, 0] - (1 if i == r else 0)) / wr for i in range(n)])
         row = arb_mat(1, n, [self.Binv[r, k] for k in range(n)])
         self.Binv = (self.Binv - u * row).mid()
         self.basis[r] = j_in
         self.npiv += 1
         self._since_refac += 1
-        if self._since_refac >= 150:
+        if self._since_refac >= 200:
             self.refactor()
 
     def price_working(self, y):
-        """Best entering column among the working set: maximise y.q - c."""
-        self._flush()
-        inb = set(self.basis)
-        best, jbest = arb(2) ** (-ctx.prec // 3), -1
-        for idx, M in self.blocks:
-            v = y * M
-            for k, j in enumerate(idx):
-                if j in inb:
-                    continue
-                r = v[0, k] - self.cost(j)
-                if r > best:
-                    best, jbest = r.mid(), j
+        """Entering column among the working set (maximise y.q - c).  Float64 pricing
+        selects the candidates; the decision is confirmed in Arb."""
+        m = len(self.q)
+        yf = np.array([float(y[0, i]) for i in range(self.n)])
+        rc = yf @ self.Qf[:, :m] - self.costf[:m]
+        rc[self.basis] = -np.inf
+        ferr = 1e-13 * (1.0 + np.abs(yf).sum())
+        eps = arb(2) ** (-ctx.prec // 3) * (1 + max(abs(y[0, i]) for i in range(self.n)))
+        j = int(np.argmax(rc))
+        if rc[j] > 1e3 * ferr:
+            r = (y * self.q[j])[0, 0] - self.cost(j)
+            if r > eps:
+                return j, r.mid()
+        best, jbest = eps, -1
+        for j in np.where(rc > -1e3 * ferr)[0]:
+            j = int(j)
+            r = (y * self.q[j])[0, 0] - self.cost(j)
+            if r > best:
+                best, jbest = r.mid(), j
         return jbest, best
 
-    def price_exact(self, y, min_gain=None):
+    def price_exact(self, y):
         """Generate columns at the positive local maxima of y.col on each allowed branch.
         Returns the number of columns added and the largest violation found."""
-        if min_gain is None:
-            min_gain = arb(2) ** (-ctx.prec // 3)
+        eps = arb(2) ** (-ctx.prec // 3) * (1 + max(abs(y[0, i]) for i in range(self.n)))
         alpha = self.Linv.transpose() * y.transpose()
         alpha = [alpha[i, 0] for i in range(self.n)]
         added, worst = 0, arb(0)
@@ -204,26 +261,38 @@ class Simplex:
                 cand += crit
                 if hi is not None:
                     cand.append(hi)
+                elif leading_sign(p) > 0:
+                    # y.col grows without bound along the branch: the limit direction
+                    # has zero reduced cost (a state at infinity is basic) but the next
+                    # order is violated.  A far column makes the LP trade the state at
+                    # infinity for a finite one.
+                    far = (2 * max(cand, key=float) + 10).mid()
+                    for _ in range(40):
+                        if p(far) > 0:
+                            cand.append(far)
+                            break
+                        far = (2 * far).mid()
             for E in cand:
                 if p(E) > 0:
                     j = self.add_state(br, E)
                     viol = (y * self.q[j])[0, 0]
-                    if viol > min_gain:
+                    if viol > eps:
                         added += 1
                         if viol > worst:
                             worst = viol.mid()
                     else:
-                        self.lab.pop(); self.q.pop(); self.scale.pop(); self._pending.pop()
+                        self._pop()
         return added, worst
 
-    def optimise(self, g, rel_stop=None, max_rounds=100000):
+    def optimise(self, g, rel_stop=None, max_rounds=100000, purge_at=None):
         """Solve the LP at gap g.  Returns (objective, y).
 
         With rel_stop set, an excluded gap is reported as soon as the remaining
         violation is small compared with the objective (heuristic early exit used
         during the coarse bisection only)."""
-        self.g = g if isinstance(g, arb) else arb(g)
-        self._lo = {}
+        self.set_gap(g)
+        if purge_at is None:
+            purge_at = 12 * self.n + 3000
         rounds = 0
         while True:
             y = self.multipliers()
@@ -245,6 +314,8 @@ class Simplex:
                 tot = sum(self.x, arb(0))
                 if worst * tot * 10 < rel_stop * obj:
                     return obj, y
+            if len(self.q) > purge_at:
+                self.purge(y, purge_at // 3)
             if rounds > max_rounds:
                 raise RuntimeError("column generation did not converge")
 
