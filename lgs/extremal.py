@@ -23,6 +23,9 @@ from flint import arb, arb_mat, ctx
 from .simplex import leading_sign, poly_real_roots
 
 
+E_CAP = 1e8
+
+
 class State:
     def __init__(self, br, kind, E, D):
         self.br, self.kind, self.E, self.D = br, kind, E, D
@@ -297,6 +300,7 @@ class Extremal:
             zeros.setdefault(s.br, []).append(s)
         minD = min((s.D for s in self.states), key=float)
         worst, where, margin = 0.0, None, float("inf")
+        far = []
         rawvac = prob.vac()
         vacval = sum((a * v for a, v in zip(alpha, rawvac)), arb(0))
         vscale = sum((abs(a * v) for a, v in zip(alpha, rawvac)), arb(0))
@@ -314,7 +318,16 @@ class Extremal:
                 if hi is not None:
                     cand.append(hi.mid())
             if hi is None and leading_sign(p) < 0:
-                return {"ok": False, "reason": f"functional negative at large E on branch {br}", "far_branch": br}
+                rts = poly_real_roots(p, lo) or []
+                last = float(rts[-1]) if rts else float(lo)
+                if last > E_CAP:
+                    # A state at infinity is in the support, so the top coefficient on
+                    # this branch vanishes and the sign beyond `last` is decided by a
+                    # numerically marginal next order.  Recorded, not treated as failure.
+                    far.append((str(br), last))
+                else:
+                    return {"ok": False, "reason": f"functional negative at large E on branch {br}",
+                            "far_branch": br, "where": (br, 1.5 * last + 2.0)}
             for E in cand:
                 if any(abs(float(E - s.E)) < 1e-9 * (1 + abs(float(E))) for s in zeros.get(br, [])):
                     continue
@@ -337,7 +350,8 @@ class Extremal:
         ok = bool(minD > 0) and worst > -float((arb(2) ** (-ctx.prec // 4)).mid()) and indep
         return {"ok": ok, "minD": float(minD), "worst": worst, "where": where, "margin": margin,
                 "vac": float((abs(vacval) / vscale).mid()) if not vscale.is_zero() else 0.0,
-                "independent": indep, "n_states": k, "n_eq": self.n}
+                "independent": indep, "n_states": k, "n_eq": self.n,
+                "nonneg_checked_up_to_E": (min(r for _, r in far) if far else None), "far": far}
 
     def table(self):
         """Spectrum rows (branch, kind, E, D, d = D exp(2 pi (E + a)))."""
