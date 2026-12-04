@@ -20,6 +20,8 @@ from fractions import Fraction
 from math import comb
 
 import mpmath as mp
+import numpy as np
+from flint import arb, arb_poly, ctx
 
 
 def bell_polys(N):
@@ -65,6 +67,30 @@ class Crossing:
         self.P = bell_polys(N)
         self.Pmp = [[mp.mpf(c.numerator) / c.denominator for c in p] for p in self.P]
         self.idx = index_set(N)
+
+    def _flint_setup(self):
+        if not hasattr(self, "_fp"):
+            ctx.prec = int(self.dps * 3.33) + 64
+            self._fp = [arb_poly([arb(c.numerator) / c.denominator for c in p]) for p in self.P]
+
+    def side_float(self, x):
+        """[P_m(x)]/max|P_m(x)| as floats (a positive rescaling), for real x."""
+        self._flint_setup()
+        xa = arb(x)
+        vals = [p(xa) for p in self._fp]
+        mags = [abs(v.mid()) for v in vals]
+        s = max(mags)
+        return np.array([float((v / s).mid()) for v in vals])
+
+    def state_vec_float(self, E, J):
+        """Float crossing vector at (E, J), up to a positive factor."""
+        pi = arb.pi()
+        xL = pi * (arb(E) + J)
+        xR = pi * (arb(E) - J)
+        pl, pr = self.side_float(xL), self.side_float(xR)
+        m = np.array([i for i, _ in self.idx]); n = np.array([j for _, j in self.idx])
+        v = pl[m] * pr[n] + pl[n] * pr[m]
+        return v / np.max(np.abs(v))
 
     def pvals(self, x):
         """[P_m(x)] for m = 0..N (mp)."""

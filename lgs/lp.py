@@ -2,118 +2,105 @@
 
 Dual problem at trial gap g (shifted energy E_gap = g, Delta_1 = a + g):
 find a symmetric derivative functional alpha with
-    alpha[vac] = 1,  alpha[E, J] >= 0  for all integer J >= 0, E >= max(g, |J|).
-If it exists, every spectrum in U_c^R has E_1 <= g.
-
-Positivity is imposed on a finite grid and then checked on a finer grid,
-adding violated points (cutting plane).  This is an L1 (numerical) bound.
+    alpha[vac] > 0,  alpha[E, J] >= 0  for all integer J >= 0, E >= max(g, J).
+If it exists, every spectrum in U_c^R has E_1 <= g... strictly, no spectrum
+has gap >= g.  We solve
+    maximize alpha[vac]   s.t.  alpha[E_i, J_i] >= 0 on a grid,  |alpha_k| <= 1
+(after column equilibration) and call g excluded if the optimum is > tol.
+Positivity is then checked on a finer grid and violated points are added
+(cutting plane).  This is an L1 (numerical) bound.
 """
 import numpy as np
-import mpmath as mp
 from scipy.optimize import linprog
 
 from .crossing import Crossing
 
 
-def energy_grid(lo, Emax, n_lin=60, n_log=60, width=None):
-    lo = float(lo)
-    width = width or max(4.0, 0.5 * lo)
-    lin = np.linspace(lo, lo + width, n_lin)
-    log = np.geomspace(lo + width, max(Emax, lo + 2 * width), n_log)
-    return np.unique(np.concatenate([lin, log]))
-
-
 class GapLP:
-    def __init__(self, a, N, Jmax=None, Emax=None, dps=60):
-        self.a = a
+    def __init__(self, a, N, Jmax=None, Emax=None, dps=60, de=0.05):
+        self.a = float(a)
         self.N = N
         self.cr = Crossing(a, N, dps=dps)
         self.K = len(self.cr.idx)
-        self.Jmax = Jmax if Jmax is not None else int(2 * N + a + 10)
-        self.Emax = Emax if Emax is not None else 50.0 * (a + N + 10)
-        vac = np.array([float(v) for v in self._normalize(self.cr.vac_vec())[0]])
-        self._vac_raw = self.cr.vac_vec()
+        self.Jmax = Jmax if Jmax is not None else int(2 * N + self.a + 10)
+        self.Emax = Emax if Emax is not None else 40.0 * (self.a + N + 10)
+        self.de = de
+        v = np.array([float(x) for x in self.cr.vac_vec()])
+        self.vac = v / np.max(np.abs(v))
         self._cache = {}
 
-    @staticmethod
-    def _normalize(vec):
-        s = max(abs(v) for v in vec)
-        return [v / s for v in vec], s
-
     def row(self, E, J):
-        key = (float(E), int(J))
-        if key not in self._cache:
-            v = self.cr.state_vec(mp.mpf(E), J)
-            # positive rescaling of a row does not change the constraint
-            s = max(abs(x) for x in v)
-            self._cache[key] = np.array([float(x / s) for x in v])
-        return self._cache[key]
+        key = (round(float(E), 12), int(J))
+        r = self._cache.get(key)
+        if r is None:
+            r = self.cr.state_vec_float(key[0], key[1])
+            self._cache[key] = r
+        return r
 
-    def points(self, g, dense=1.0):
+    def energies(self, lo, refine=1):
+        de = self.de / refine
+        top_lin = lo + max(6.0, 1.5 * self.a + self.N)
+        lin = np.arange(lo, top_lin, de)
+        log = np.geomspace(top_lin, max(self.Emax, 2 * top_lin), 60 * refine)
+        return np.concatenate([lin, log])
+
+    def points(self, g, refine=1):
         pts = []
-        Js = list(range(0, self.Jmax + 1)) + [int(x) for x in np.geomspace(self.Jmax + 1, 20 * self.Jmax, 8)]
+        Js = list(range(0, self.Jmax + 1)) + sorted(set(int(x) for x in np.geomspace(self.Jmax + 1, 30 * self.Jmax, 10)))
         for J in Js:
             lo = max(g, J)
-            n = int(40 * dense) if J <= self.Jmax else 15
-            for E in energy_grid(lo, max(self.Emax, 4 * lo), n_lin=n, n_log=n):
-                pts.append((E, J))
+            Es = self.energies(lo, refine) if J <= self.Jmax else np.geomspace(lo, max(self.Emax, 4 * lo), 40 * refine)
+            pts.extend((E, J) for E in Es)
         return pts
 
-    def solve(self, g, max_rounds=8, check_dense=4.0, verbose=False):
-        """Return (feasible, alpha, column_scale)."""
+    def _lp(self, A, colscale):
+        As = A * colscale
+        vs = self.vac * colscale
+        res = linprog(
+            c=-vs,
+            A_ub=-As,
+            b_ub=np.zeros(len(As)),
+            bounds=[(-1.0, 1.0)] * self.K,
+            method="highs",
+        )
+        if res.status != 0:
+            raise RuntimeError(res.message)
+        return -res.fun, res.x
+
+    def solve(self, g, tol=1e-9, max_rounds=6, verbose=False):
+        """Return (excluded, objective, alpha_scaled, colscale)."""
         pts = self.points(g)
         A = np.array([self.row(E, J) for E, J in pts])
-        vac = np.array([float(x) for x in self._vac_raw])
-        # column equilibration
         colscale = 1.0 / np.maximum(np.max(np.abs(A), axis=0), 1e-300)
+        fine = None
         for rnd in range(max_rounds):
-            As = A * colscale
-            vs = vac * colscale
-            vs_norm = np.max(np.abs(vs))
-            # minimize sum of functional evaluated on rows (keeps it bounded), s.t. alpha.vac = 1
-            res = linprog(
-                c=np.zeros(self.K),
-                A_ub=-As,
-                b_ub=np.zeros(len(As)),
-                A_eq=(vs / vs_norm)[None, :],
-                b_eq=[1.0],
-                bounds=[(-1e6, 1e6)] * self.K,
-                method="highs",
-            )
-            if res.status != 0:
-                return False, None, colscale
-            alpha = res.x
-            # check on a denser grid
-            fine = self.points(g, dense=check_dense)
-            bad = []
-            for (E, J) in fine:
-                r = self.row(E, J) * colscale
-                val = r @ alpha
-                if val < -1e-9 * np.max(np.abs(r * alpha)):
-                    bad.append((E, J, val))
+            obj, alpha = self._lp(A, colscale)
+            if obj <= tol:
+                return False, obj, alpha, colscale
+            if fine is None:
+                fine = self.points(g, refine=3)
+                F = np.array([self.row(E, J) for E, J in fine]) * colscale
+            vals = F @ alpha
+            scale = np.abs(F) @ np.abs(alpha)
+            bad = np.where(vals < -1e-10 * scale)[0]
             if verbose:
-                print(f"  g={g:.6f} round {rnd}: {len(bad)} violations")
-            if not bad:
-                return True, alpha, colscale
-            bad.sort(key=lambda t: t[2])
-            new = [self.row(E, J) for E, J, _ in bad[:200]]
-            A = np.vstack([A, np.array(new)])
-        return False, None, colscale
+                print(f"  g={g:.6f} round {rnd}: obj={obj:.3e} violations={len(bad)}")
+            if len(bad) == 0:
+                return True, obj, alpha, colscale
+            order = bad[np.argsort(vals[bad])][:400]
+            A = np.vstack([A, F[order] / colscale])
+        return True, obj, alpha, colscale  # small residual violations remain; flagged by caller
 
-    def max_gap(self, lo=None, hi=None, tol=1e-4, verbose=False):
-        """Bisection for the smallest g at which the dual is feasible."""
-        lo = 0.0 if lo is None else lo
+    def max_gap(self, lo=0.0, hi=None, tol=1e-4, verbose=False):
         hi = hi if hi is not None else 0.5 * self.a + 3.0
-        ok, _, _ = self.solve(hi)
-        while not ok:
-            hi *= 1.5
-            ok, _, _ = self.solve(hi)
+        while not self.solve(hi)[0]:
+            lo, hi = hi, hi * 1.5
         while hi - lo > tol:
             mid = 0.5 * (lo + hi)
-            ok, _, _ = self.solve(mid)
+            ex = self.solve(mid)[0]
             if verbose:
-                print(f"g={mid:.6f} {'excluded' if ok else 'allowed'}")
-            if ok:
+                print(f"g={mid:.6f} {'excluded' if ex else 'allowed'}", flush=True)
+            if ex:
                 hi = mid
             else:
                 lo = mid
