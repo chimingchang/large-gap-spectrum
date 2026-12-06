@@ -15,7 +15,9 @@
 | `clear.py` | band 算子 P_B = I + R_B 的 Nyström 反演、threshold anchor 𝒜_B、F_B^clear 在 B 以上的密度 |
 | `modular_check.py`, `check_clear.py` | 以 F(τ) = F(−1/τ) 驗證譜核與完整的 F_B^clear |
 | `scan.py`, `crit_scan.py` | 掃描 B，找密度為負的區域 |
-| `RESULTS.md` | 結果與結論 |
+| `inserted.py`, `verify_ins.py`, `run_refine.py`, `run_a1.py` | 帶自旋的 band clearing 加插入能階：LP、細格點驗證與 cutting plane、模不變性檢查 |
+| `sol_a*_g*.pkl` | 通過驗證的解（原子位置與權重、band seed） |
+| `RESULTS.md` | 結果與結論（第一部分：純 band clearing；第二部分：插入能階） |
 
 執行：`pip install numpy scipy mpmath numba`，然後 `python3 scan.py <a> <B1> <B2> ...`。
 第一次執行會計算並快取 Kloosterman 和（`_cache/`，約 2 分鐘）。
