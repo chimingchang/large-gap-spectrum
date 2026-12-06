@@ -93,7 +93,7 @@ One core, 256 + 24 N bits. Spinless: seconds up to N = 47. Spinning, per point:
 |---|---|---|---|
 | 19 | 55 | 8 s | 0.5-2 min |
 | 23 | 78 | 30 s | 0.5-12 min |
-| 27 | 105 | 1.5 min | 7-20 min |
+| 27 | 105 | 1.5 min | 7-30 min |
 | 31 | 136 | 4-15 min (a = 1-7) | not finished |
 
 (Before the Newton and pricing fixes a = 4, N = 23 took 25 minutes; it now takes 27 s.)
