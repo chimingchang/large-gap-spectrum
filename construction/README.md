@@ -1,0 +1,24 @@
+# construction/ — 構造（Chang–Liu–Ma, arXiv:2609.39930）的實數版本
+
+這個目錄與 `lgs/`（bootstrap 上界求解器）獨立，只用 float64（numpy + numba）。
+
+採用的定義：論文第 2.3、3 節的 band-clearing 初始函數
+
+    F_B^clear = F_MWK + 6 𝒜_B + Repair_B[ −μ_MWK |_{0<E≤B} ]
+
+不做後續的整數離散化。它是模不變的，保留真空，在 0 ≤ E ≤ B 沒有任何譜，B 以上是連續密度。
+「實數版構造在 (a, B) 成立」在這裡指這個連續密度逐點非負。
+
+| 檔案 | 內容 |
+|---|---|
+| `kernel.py` | 規範模完備化的譜核 Q_{J,J'}(E,E')（Kloosterman 和、Ramanujan 和的尾項、Z_{J,J'}(1/2) 的平滑求和）、MWK 密度 |
+| `clear.py` | band 算子 P_B = I + R_B 的 Nyström 反演、threshold anchor 𝒜_B、F_B^clear 在 B 以上的密度 |
+| `modular_check.py`, `check_clear.py` | 以 F(τ) = F(−1/τ) 驗證譜核與完整的 F_B^clear |
+| `scan.py`, `crit_scan.py` | 掃描 B，找密度為負的區域 |
+| `RESULTS.md` | 結果與結論 |
+
+執行：`pip install numpy scipy mpmath numba`，然後 `python3 scan.py <a> <B1> <B2> ...`。
+第一次執行會計算並快取 Kloosterman 和（`_cache/`，約 2 分鐘）。
+
+限制：band 反演的條件數約為 e^{17.8 B}，與 a 無關。Z_{J,J'}(1/2) 只有約 2×10⁻⁵ 的精度，
+所以含 J = ±1 列的 B > 1 目前不可靠；B ≤ 1 只用到純量列，核是精確的 Ramanujan 和。
