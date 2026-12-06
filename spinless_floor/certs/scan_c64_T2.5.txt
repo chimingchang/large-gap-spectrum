@@ -1,0 +1,15 @@
+  T=2.500000 round 0 h=0.10000 cand=61 margin=-0.647599 active=17 pivots=648 t=21s
+  T=2.500000 round 1 h=0.05000 cand=62 margin=-0.519158 active=17 pivots=640 t=21s
+best margin -0.5191580683779163
+  T=2.500000 round 0 h=0.10000 cand=71 margin=-0.259479 active=18 pivots=1085 t=28s
+  T=2.500000 round 1 h=0.05000 cand=64 margin=-0.241937 active=18 pivots=864 t=24s
+best margin -0.24193707128292402
+  T=2.500000 round 0 h=0.10000 cand=81 margin=-0.082278 active=21 pivots=1854 t=37s
+  T=2.500000 round 1 h=0.05000 cand=76 margin=0.010402 active=22 pivots=1208 t=33s
+best margin 0.010402006807612283
+  T=2.500000 round 0 h=0.10000 cand=101 margin=0.205347 active=26 pivots=3236 t=71s
+  T=2.500000 round 1 h=0.05000 cand=92 margin=0.246330 active=25 pivots=2059 t=56s
+best margin 0.2463304291585386
+  T=2.500000 round 0 h=0.10000 cand=121 margin=0.344769 active=27 pivots=5971 t=150s
+  T=2.500000 round 1 h=0.05000 cand=100 margin=0.361618 active=27 pivots=3808 t=92s
+best margin 0.36161815879875275
