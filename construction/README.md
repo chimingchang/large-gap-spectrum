@@ -24,3 +24,9 @@
 
 限制：band 反演的條件數約為 e^{17.8 B}，與 a 無關。Z_{J,J'}(1/2) 只有約 2×10⁻⁵ 的精度，
 所以含 J = ±1 列的 B > 1 目前不可靠；B ≤ 1 只用到純量列，核是精確的 Ramanujan 和。
+
+## 高精度核（2026-12-07）
+
+`kloost.py`、`kernel2.py`、`inserted2.py`、`verify2.py` 取代 `kernel.py`、`inserted.py`、`verify_ins.py`。舊核的 Z_{J,J'}(1/2) 在高自旋對上錯到 10⁻²，舊的 `sol_*.pkl`、`solint_*.pkl` 不可用（見 RESULTS.md 第四部分）。
+
+執行：`python3 verify2.py <a> <g> [--margin 0.02] [--Jmax 13] [--mod] [--small]`。第一次執行要算 168 個自旋對的 Kloosterman 和到 2×10⁵（`_cache/`，四核約 1 小時）。
