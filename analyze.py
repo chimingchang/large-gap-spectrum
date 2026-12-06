@@ -46,11 +46,37 @@ def main():
             sg = float(s["E_gap"]) if s else None
             tg = float(t["E_gap"])
             sg_s = f"{sg:.8f}" if sg is not None else "-"
-            df_s = f"{sg - tg:.6f}" if sg is not None else "-"
+            df_s = f"{sg - tg:.3e}" if sg is not None else "-"
+            if t.get("tail_clear") is False:
+                df_s += " (tail binding!)"
             print(f"| {N} | {sg_s} | {tg:.8f} | {df_s} | "
                   f"{t['Delta_gap_over_c']:.5f} | {len(t['states'])} | {t['cert']['ok']} | {t['cert']['independent']} |")
         print()
+    print("## Spinless minus spinning E_gap, by a (rows) and N (columns)\n")
+    spinA = [a for a in As if any(k[0] == "spin" and k[1] == a for k in tab)]
+    allN = sorted({k[2] for k in tab if k[0] == "spin"})
+    print("| a | " + " | ".join(f"N={N}" for N in allN) + " |")
+    print("|---|" + "---|" * len(allN))
+    for a in spinA:
+        cells = []
+        for N in allN:
+            s, t = tab.get(("spinless", a, N)), tab.get(("spin", a, N))
+            cells.append(f"{float(s['E_gap']) - float(t['E_gap']):.2e}" if s and t else "-")
+        print(f"| {a} | " + " | ".join(cells) + " |")
+    print()
+    print("Same, relative to E_gap:\n")
+    print("| a | " + " | ".join(f"N={N}" for N in allN) + " |")
+    print("|---|" + "---|" * len(allN))
+    for a in spinA:
+        cells = []
+        for N in allN:
+            s, t = tab.get(("spinless", a, N)), tab.get(("spin", a, N))
+            cells.append(f"{(float(s['E_gap']) - float(t['E_gap'])) / float(t['E_gap']):.2e}" if s and t else "-")
+        print(f"| {a} | " + " | ".join(cells) + " |")
+    print()
     print("## Extrapolation in N\n")
+    print("Caution: the Aitken column overshoots for c >~ 24 (by >= 0.003, 0.027, 0.062, 0.35 at c = 24, 48, 64, 128,\n"
+          "judged against the spinless ceilings of Zenodo 10.5281/zenodo.24628268). See RESULTS.md section 4.\n")
     print("| a | c | spinless: last N | spinless E_gap(N) | spinless N->inf (Aitken) | ratio | c/Lambda_V + 0.27666 c^(1/3) - a | spinning: last N | spinning E_gap(N) | diff at last common N |")
     print("|---|---|---|---|---|---|---|---|---|---|")
     for a in As:
@@ -64,7 +90,7 @@ def main():
         if sp:
             Nl, gl = sp[-1]
             d = dict(sl).get(Nl)
-            dstr = f"{d - gl:.6f}" if d else "-"
+            dstr = f"{d - gl:.3e}" if d else "-"
             print(f"| {a} | {12*a+1} | {sl[-1][0]} | {sl[-1][1]:.6f} | {ext:.4f} | {r:.3f} | {formula:.4f} | {Nl} | {gl:.6f} | {dstr} |")
         else:
             print(f"| {a} | {12*a+1} | {sl[-1][0]} | {sl[-1][1]:.6f} | {ext:.4f} | {r:.3f} | {formula:.4f} | - | - | - |")

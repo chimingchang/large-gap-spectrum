@@ -88,8 +88,11 @@ class Extremal:
         self.n = prob.n
         self.g = g if isinstance(g, arb) else arb(g)
         self.states = states
-        self.Linv = Linv
-        self.vac = self.Linv * arb_mat(self.n, 1, prob.vac())
+        # the preconditioner is used as an exact matrix (midpoints): any invertible Linv
+        # is valid, and carrying its error balls through the Jacobian only degrades
+        # Newton to linear convergence
+        self.Linv = Linv.mid()
+        self.vac = (self.Linv * arb_mat(self.n, 1, prob.vac())).mid()
         self.beta = [x.mid() for x in beta]
         self._sync()
         # fixed normalisation vector: beta.r = 1
@@ -233,25 +236,42 @@ class Extremal:
                 return False
         return True
 
-    def newton(self, maxit=60, verbose=False):
+    def _solve(self, Jm, F):
+        """Midpoint LU solve (no error bounds: Newton is self-correcting, and the result
+        is verified afterwards by certify)."""
+        try:
+            x = Jm.solve(F, algorithm="approx")
+        except ZeroDivisionError:
+            return None
+        out = [x[i, 0].mid() for i in range(F.nrows())]
+        if not all(v.is_finite() for v in out):
+            return None
+        return out
+
+    def newton(self, maxit=40, verbose=False, free=False):
         """Damped Newton with the affine-invariant natural monotonicity test.
-        Returns True on convergence to working precision."""
+        Returns True on convergence to working precision.
+
+        free=True drops the requirement that iterates stay inside the domain (D > 0,
+        E above the floor); used by the continuation, which repairs the support
+        afterwards."""
         small = arb(2) ** (-ctx.prec // 3)
         self.last_step = None
+        self.iterations = 0
 
         def snorm(du, sc):
             return max(abs(d) / s for d, s in zip(du, sc)).mid()
 
         for it in range(maxit):
+            self.iterations = it + 1
             F, Jm = self.system()
+            F, Jm = F.mid(), Jm.mid()
             m = F.nrows()
-            try:
-                Jinv = Jm.inv()
-            except ZeroDivisionError:
+            du = self._solve(Jm, -F)
+            if du is None:
                 if verbose:
                     print("    newton: singular Jacobian", flush=True)
                 return False
-            du = [(-(Jinv * F))[i, 0].mid() for i in range(m)]
             sc = self._scales()
             n0 = snorm(du, sc)
             self.last_step = float(n0)
@@ -261,15 +281,19 @@ class Extremal:
             snap = self._snapshot()
             t = arb(1)
             ok = False
-            for _ in range(30):
+            for _ in range(12 if free else 30):
                 self._apply(du, t)
-                if self._valid():
-                    F1, _ = self.system() if False else (self._residual_only(), None)
-                    dub = [(Jinv * F1)[i, 0].mid() for i in range(m)]
-                    n1 = snorm(dub, sc)
-                    if n1 < (1 - t / 4) * n0:
-                        ok = True
+                if free or self._valid():
+                    if n0 < 1e-6 and t == 1:
+                        ok = True          # quadratic regime: no test needed
                         break
+                    F1 = self.system()[0].mid()
+                    dub = self._solve(Jm, F1)
+                    if dub is not None:
+                        n1 = snorm(dub, sc)
+                        if n1 < (1 - t / 4) * n0:
+                            ok = True
+                            break
                 self._restore(snap)
                 t = t / 2
             if verbose:
@@ -278,8 +302,35 @@ class Extremal:
                 return False
         return False
 
-    def _residual_only(self):
-        return self.system()[0]
+    # ------------------------------------------------------------ continuation helpers
+    def set_a(self, a):
+        """Change the central charge: only the vacuum column depends on it."""
+        self.prob.a = a if isinstance(a, arb) else arb(a)
+        self.vac = (self.Linv * arb_mat(self.n, 1, self.prob.vac())).mid()
+
+    def renormalise(self):
+        """Reset the normalisation vector r to the current gap states (beta.r = 1)."""
+        self._sync()
+        r = [arb(0)] * self.n
+        for s in self.states:
+            if s.kind == "gap":
+                dq = self._q(s, 1)
+                r = [u + s.D * dq[i, 0] for i, u in enumerate(r)]
+        nb = sum((u * v for u, v in zip(self.beta, r)), arb(0))
+        if not (nb > 0):
+            return False
+        self.r = [(u / nb).mid() for u in r]
+        return True
+
+    def full_snapshot(self):
+        return (self.prob.a, self.g, [(s.br, s.kind, s.E, s.D) for s in self.states],
+                list(self.beta), list(self.r))
+
+    def full_restore(self, snap):
+        a, self.g, sts, beta, r = snap
+        self.states = [State(*t) for t in sts]
+        self.beta, self.r = list(beta), list(r)
+        self.set_a(a)
 
     # ------------------------------------------------------------ certificate
     def functional(self):
@@ -301,6 +352,7 @@ class Extremal:
         minD = min((s.D for s in self.states), key=float)
         worst, where, margin = 0.0, None, float("inf")
         far = []
+        negatives = {}
         rawvac = prob.vac()
         vacval = sum((a * v for a, v in zip(alpha, rawvac)), arb(0))
         vscale = sum((abs(a * v) for a, v in zip(alpha, rawvac)), arb(0))
@@ -320,10 +372,13 @@ class Extremal:
             if hi is None and leading_sign(p) < 0:
                 rts = poly_real_roots(p, lo) or []
                 last = float(rts[-1]) if rts else float(lo)
-                if last > E_CAP:
+                if last > getattr(prob, "far_cap", E_CAP):
                     # A state at infinity is in the support, so the top coefficient on
-                    # this branch vanishes and the sign beyond `last` is decided by a
-                    # numerically marginal next order.  Recorded, not treated as failure.
+                    # this branch vanishes and the sign beyond `last` is decided by the
+                    # next order.  Far beyond every level of the spectrum this is
+                    # recorded ("nonneg_checked_up_to_E"), not treated as failure: on
+                    # the tail branches the condition is only a sufficient one, and
+                    # chasing it puts a state at E ~ 1e4 that stalls Newton.
                     far.append((str(br), last))
                 else:
                     return {"ok": False, "reason": f"functional negative at large E on branch {br}",
@@ -336,6 +391,8 @@ class Extremal:
                 rel = float((val / (max(abs(x) for x in c) * amax)).mid())
                 if rel < worst:
                     worst, where = rel, (br, float(E))
+                if rel < 0 and rel < negatives.get(br, (0.0, None))[0]:
+                    negatives[br] = (rel, E)
                 margin = min(margin, rel)
         # independence of the support columns
         cols = []
@@ -351,7 +408,8 @@ class Extremal:
         return {"ok": ok, "minD": float(minD), "worst": worst, "where": where, "margin": margin,
                 "vac": float((abs(vacval) / vscale).mid()) if not vscale.is_zero() else 0.0,
                 "independent": indep, "n_states": k, "n_eq": self.n,
-                "nonneg_checked_up_to_E": (min(r for _, r in far) if far else None), "far": far}
+                "nonneg_checked_up_to_E": (min(r for _, r in far) if far else None), "far": far,
+                "_negatives": negatives}
 
     def table(self):
         """Spectrum rows (branch, kind, E, D, d = D exp(2 pi (E + a)))."""

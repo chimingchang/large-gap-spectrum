@@ -29,7 +29,7 @@ def preconditioner(prob, g_lo, umax, h0=0.25, growth=1.08):
             cols.append([x / m for x in c])
     n, M = prob.n, len(cols)
     V = arb_mat(n, M, [cols[j][i] for i in range(n) for j in range(M)])
-    return cholesky_inverse(V * V.transpose()), offs
+    return cholesky_inverse(V * V.transpose()).mid(), offs
 
 
 def seed_grid(sx, prob, g_lo, offs):
@@ -72,7 +72,7 @@ LOOSE = 1e-25
 
 
 def extremal_gap(prob, lo, hi, tol=1e-5, newton_width=0.02, extra_branches=(), seeds=(), umax=None,
-                 verbose=0):
+                 verbose=0, trust_lo=False):
     """Maximal gap of the truncated problem with its extremal spectrum and certificate.
 
     Multiprecision bisection (simplex) locates the structure; after every excluded
@@ -80,6 +80,7 @@ def extremal_gap(prob, lo, hi, tol=1e-5, newton_width=0.02, extra_branches=(), s
     is attempted from that structure, and its result is accepted only with a passing
     certificate.  Returns (Extremal or None, cert, info)."""
     from .extremal import from_simplex
+    from .continuation import solve_active
     if umax is None:
         umax = 2.0 * prob.N
     t0 = time.time()
@@ -98,49 +99,27 @@ def extremal_gap(prob, lo, hi, tol=1e-5, newton_width=0.02, extra_branches=(), s
         try:
             ex = from_simplex(sx)
             ok = ex.newton(verbose=verbose > 1)
+            if verbose:
+                print(f"  newton from the simplex structure: {'converged' if ok else 'failed'} "
+                      f"(last step {ex.last_step}) g={float(ex.g):.12f} t={time.time()-t0:.0f}s", flush=True)
+            if not ok:
+                # the support at this trial gap is not yet the support at g*
+                return None, None
+            # active-set loop: drop negative weights, add states where the functional is
+            # negative, until the KKT point is a certified optimum
+            cert, _ = solve_active(ex, cert_extra=extra_branches, verbose=verbose)
         except ArithmeticError as e:
             if verbose:
-                print("  newton setup failed:", e, flush=True)
+                print("  newton/active set failed:", e, flush=True)
             return None, None
-        if ok or (ex.last_step is not None and ex.last_step < 1e-25):
-            cert = ex.certify(extra_branches=extra_branches)
+        if cert is None:
             if verbose:
-                print(f"  newton converged: g={float(ex.g):.12f} cert={cert} t={time.time()-t0:.0f}s", flush=True)
-            # active-set refinement: put a state where the functional is negative
-            for _ in range(12):
-                if cert["ok"] or not cert.get("where") or isinstance(cert["where"][0], int) and cert["where"][0] > prob_jmax:
-                    break
-                br, E = cert["where"]
-                try:
-                    ex.drop_negligible()
-                    ex.add_state(br, E)
-                    ok2 = ex.newton(verbose=verbose > 1)
-                except ArithmeticError:
-                    ok2 = False
-                if not (ok2 or (ex.last_step is not None and ex.last_step < 1e-25)):
-                    if verbose:
-                        print(f"  refinement at {br}, E={float(E):.6f} did not converge", flush=True)
-                    break
-                cert = ex.certify(extra_branches=extra_branches)
-                if verbose:
-                    print(f"  refined with a state at {br}, E={float(E):.6f}: g={float(ex.g):.12f} cert={cert} t={time.time()-t0:.0f}s", flush=True)
-                if not cert["ok"] and cert.get("worst", -1) > -LOOSE:
-                    break
-            if (not cert["ok"] and "worst" in cert and cert["worst"] > -LOOSE and cert.get("minD", -1) > 0
-                    and cert.get("independent")):
-                # Remaining negativity is below LOOSE relative to |alpha||col|: removing it
-                # moves the gap far below the digits reported.  Flagged, not hidden.
-                cert["ok"] = True
-                cert["level"] = f"functional >= -{LOOSE:g} |alpha||col| (not strictly nonnegative)"
-            elif cert["ok"]:
-                cert["level"] = "strict"
-            return ex, cert
+                print(f"  active-set loop did not settle t={time.time()-t0:.0f}s", flush=True)
+            return None, None
+        cert.pop("_negatives", None)
         if verbose:
-            print(f"  newton failed (last step {ex.last_step}) t={time.time()-t0:.0f}s", flush=True)
-            if verbose > 1 or os.environ.get("LGS_DEBUG"):
-                for i, j in sorted(enumerate(sx.basis), key=lambda t: (str(sx.lab[t[1]][0]), float(sx.lab[t[1]][1]))):
-                    print("     basis", sx.lab[j][0], float(sx.lab[j][1]), sx.cost(j), float(sx.x[i]), flush=True)
-        return None, None
+            print(f"  certificate: g={float(ex.g):.12f} {cert} t={time.time()-t0:.0f}s", flush=True)
+        return ex, cert
 
     def done(ex, cert):
         info["t_total"] = time.time() - t0
@@ -148,7 +127,9 @@ def extremal_gap(prob, lo, hi, tol=1e-5, newton_width=0.02, extra_branches=(), s
         return ex, cert, info
 
     # make sure the bracket is a bracket
-    while True:
+    # trust_lo: skip the (expensive, feasible-side) solve at lo.  Nothing rigorous is
+    # lost: the final certificate proves optimality on its own.
+    while not trust_lo:
         obj, _ = sx.optimise(lo, rel_stop=1e-6)
         if verbose:
             print(f"  g={float(lo):.10f}: obj={float(obj):.3e} piv={sx.npiv} cols={len(sx.q)} t={time.time()-t0:.0f}s", flush=True)
@@ -198,3 +179,81 @@ def extremal_gap(prob, lo, hi, tol=1e-5, newton_width=0.02, extra_branches=(), s
                 hi = mid2
         else:
             hi = mid
+
+
+def extremal_from_above(prob, hi, d_guess, extra_branches=(), seeds=(), umax=None, verbose=0, max_solves=60):
+    """Extremal gap when a tight excluded value `hi` is known (for the spinning problem:
+    the spinless gap at the same order, which is a rigorous upper bound).
+
+    Only excluded-side LP solves are used.  The phase-1 objective obj(g) vanishes at g*
+    and is close to linear above it, so the trial gap is moved down by the secant rule
+    on obj; after every solve the KKT Newton iteration is tried from the simplex
+    structure and the first certified result is returned.  (The support at g > g*
+    differs from the one at g* until g - g* is small, which is why a single solve at
+    `hi` is not always enough.)  Returns (Extremal or None, cert, info)."""
+    from .extremal import from_simplex
+    from .continuation import solve_active
+    if umax is None:
+        umax = 2.0 * prob.N
+    t0 = time.time()
+    hi = arb(hi)
+    Linv, offs = preconditioner(prob, hi - max(5 * d_guess, 0.05), umax)
+    sx = Simplex(prob, Linv, verbose=verbose > 2)
+    seed_grid(sx, prob, hi - max(5 * d_guess, 0.05), offs)
+    for br, E in seeds:
+        sx.add_state(br, E)
+    info = {"newton_attempts": 0, "lp_solves": 0, "method": "from_above"}
+    pts = []            # excluded (g, obj), g decreasing
+    lo = None           # largest g found feasible
+    g = hi
+    up = arb(max(d_guess, 1e-6))
+    ex = cert = None
+    for _ in range(max_solves):
+        obj, _y = sx.optimise(g, rel_stop=1e-4)
+        info["lp_solves"] += 1
+        if verbose:
+            print(f"  g={float(g):.12f}: obj={float(obj):.3e} piv={sx.npiv} cols={len(sx.q)} t={time.time()-t0:.0f}s", flush=True)
+        if obj.is_zero():
+            lo = g
+            if not pts:
+                g = (g + up).mid()          # `hi` was not excluded after all
+                up = up * 2
+                lo = None
+            else:
+                g = ((lo + pts[-1][0]) / 2).mid()
+            continue
+        pts.append((g, obj.mid()))
+        info["newton_attempts"] += 1
+        ex = cert = None
+        try:
+            ex = from_simplex(sx)
+            if ex.newton(verbose=verbose > 1):
+                cert, _ = solve_active(ex, cert_extra=extra_branches, verbose=verbose)
+        except ArithmeticError as e:
+            if verbose:
+                print("  newton/active set failed:", e, flush=True)
+            cert = None
+        if cert is not None:
+            cert.pop("_negatives", None)
+            if verbose:
+                print(f"  certificate: g={float(ex.g):.14f} {cert} t={time.time()-t0:.0f}s", flush=True)
+            if cert["ok"]:
+                break
+        ex = cert = None
+        # next trial gap
+        if len(pts) >= 2 and pts[-2][1] > pts[-1][1]:
+            (g1, o1), (g2, o2) = pts[-2], pts[-1]
+            g_est = g2 - o2 * (g1 - g2) / (o1 - o2)
+            # stay a little above the secant estimate: a feasible solve (obj = 0) gives no
+            # structure and is wasted, and Newton converges from a small distance above g*
+            g_new = (g_est + (g2 - g_est) / 4).mid()
+        else:
+            g_new = (g - arb(max(0.5 * d_guess, 1e-7))).mid()
+        if lo is not None and not (g_new > lo):
+            g_new = ((lo + g) / 2).mid()
+        if not (abs(g - g_new) > abs(g) * arb(2) ** (-ctx.prec // 4)):
+            break
+        g = g_new
+    info["t_total"] = time.time() - t0
+    info["pivots"] = sx.npiv
+    return ex, cert, info

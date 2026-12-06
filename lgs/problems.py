@@ -53,6 +53,9 @@ class Spinning:
         self.N = N
         self.jmax = jmax
         self.tail = tail
+        # beyond this E a sign change of the functional on a branch whose limit
+        # direction is in the support is recorded, not repaired (see certify)
+        self.far_cap = 50.0 * (jmax + 1)
         self.side = Side(N, fmpq(1, 4))
         self.idx = [(m, s - m) for s in range(1, N + 1, 2) for m in range(0, (s + 1) // 2)]
         self.nfull = len(self.idx)

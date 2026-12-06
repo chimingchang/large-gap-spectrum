@@ -101,6 +101,10 @@ class Simplex:
         self.scale = []    # arb: q = Linv col / scale
         self.Qf = np.zeros((n, 4 * n + 64))
         self.costf = np.zeros(self.Qf.shape[1])
+        self.wdev = np.ones(self.Qf.shape[1])      # Devex reference weights (pricing only)
+        self.devex = True
+        self.ncand = 40
+        self._cand, self._cand_ref = [], 0.0
         self.g = None
         self._lo = {}
         for k in range(n):
@@ -130,6 +134,8 @@ class Simplex:
         if j >= self.Qf.shape[1]:
             self.Qf = np.hstack([self.Qf, np.zeros_like(self.Qf)])
             self.costf = np.concatenate([self.costf, np.zeros_like(self.costf)])
+            self.wdev = np.concatenate([self.wdev, np.ones_like(self.wdev)])
+        self.wdev[j] = 1.0
         self.lab.append(lab)
         self.q.append(q)
         self.scale.append(scale)
@@ -152,6 +158,7 @@ class Simplex:
     def set_gap(self, g):
         self.g = g if isinstance(g, arb) else arb(g)
         self._lo = {}
+        self._cand = []
         for j, lab in enumerate(self.lab):
             self.costf[j] = self._cost_of(lab)
 
@@ -171,7 +178,9 @@ class Simplex:
         self.scale = [self.scale[j] for j in order]
         self.Qf[:, :len(order)] = self.Qf[:, order]
         self.costf[:len(order)] = self.costf[order]
+        self.wdev[:len(order)] = self.wdev[order]
         self.basis = [remap[j] for j in self.basis]
+        self._cand = []
 
     # ---------------------------------------------------------------- simplex
     def multipliers(self):
@@ -191,6 +200,7 @@ class Simplex:
             if self.x[i] < 0:
                 self.x[i] = arb(0)
         self._since_refac = 0
+        self.wdev[:] = 1.0
 
     def pivot(self, j_in):
         n = self.n
@@ -212,7 +222,23 @@ class Simplex:
             if self.x[i] < 0:
                 self.x[i] = arb(0)
         u = arb_mat(n, 1, [(w[i, 0] - (1 if i == r else 0)) / wr for i in range(n)])
-        row = arb_mat(1, n, [self.Binv[r, k] for k in range(n)])
+        rowl = [self.Binv[r, k] for k in range(n)]
+        row = arb_mat(1, n, rowl)
+        if self.devex:
+            # Devex update of the reference weights from the pivot row (float64: this
+            # only steers the choice of entering column, never a decision)
+            m = len(self.q)
+            wrf = float(wr)
+            with np.errstate(all="ignore"):
+                ar = np.array([float(v) for v in rowl]) @ self.Qf[:, :m]
+                wq = self.wdev[j_in]
+                upd = (ar / wrf) ** 2 * wq
+                upd[~np.isfinite(upd)] = 1.0
+                np.maximum(self.wdev[:m], upd, out=self.wdev[:m])
+                wl = wq / (wrf * wrf)
+            self.wdev[self.basis[r]] = wl if np.isfinite(wl) and wl > 1.0 else 1.0
+            if self.wdev[:m].max() > 1e30:
+                self.wdev[:] = 1.0
         self.Binv = (self.Binv - u * row).mid()
         self.basis[r] = j_in
         self.npiv += 1
@@ -221,26 +247,67 @@ class Simplex:
             self.refactor()
 
     def price_working(self, y):
-        """Entering column among the working set (maximise y.q - c).  Float64 pricing
-        selects the candidates; the decision is confirmed in Arb."""
+        """Entering column among the working set.
+
+        The reduced costs y.q - c are needed to far better than float64 once |y| is
+        large, and evaluating them in Arb for every column on every pivot dominated the
+        run time.  So pricing is done in two tiers (multiple pricing): a full pass
+        (float64 screening, then Arb for every column that float64 cannot rule out)
+        keeps a short list of the best candidates, and the following pivots are chosen
+        from that list alone until it is exhausted or has gone stale.  Among confirmed
+        candidates the Devex score r^2 / w decides."""
+        n = self.n
+        yf = np.array([float(y[0, i]) for i in range(n)])
+        eps = arb(2) ** (-ctx.prec // 3) * (1 + float(np.abs(yf).max()))
+        inb = set(self.basis)
+
+        def exact(j):
+            return (y * self.q[j])[0, 0] - self.cost(j)
+
+        def score(j, r):
+            rf = float(r)
+            return rf * rf / self.wdev[j] if self.devex else rf
+
+        # tier 1: the short list
+        if self._cand:
+            best, jb, rb = 0.0, -1, None
+            for j in self._cand:
+                if j in inb:
+                    continue
+                r = exact(j)
+                if r > eps:
+                    sc = score(j, r)
+                    if sc > best:
+                        best, jb, rb = sc, j, r
+            if jb >= 0 and best > 1e-2 * self._cand_ref:
+                return jb, rb.mid()
+        # tier 2: full pass
         m = len(self.q)
-        yf = np.array([float(y[0, i]) for i in range(self.n)])
         rc = yf @ self.Qf[:, :m] - self.costf[:m]
         rc[self.basis] = -np.inf
         ferr = 1e-13 * (1.0 + np.abs(yf).sum())
-        eps = arb(2) ** (-ctx.prec // 3) * (1 + max(abs(y[0, i]) for i in range(self.n)))
-        j = int(np.argmax(rc))
-        if rc[j] > 1e3 * ferr:
-            r = (y * self.q[j])[0, 0] - self.cost(j)
-            if r > eps:
-                return j, r.mid()
-        best, jbest = eps, -1
-        for j in np.where(rc > -1e3 * ferr)[0]:
-            j = int(j)
-            r = (y * self.q[j])[0, 0] - self.cost(j)
-            if r > best:
-                best, jbest = r.mid(), j
-        return jbest, best
+        sure = np.where(rc > 1e3 * ferr)[0]
+        found = []
+        if len(sure) >= 8:
+            sc = rc[sure] ** 2 / self.wdev[sure] if self.devex else rc[sure]
+            for j in sure[np.argsort(-sc)[:self.ncand]]:
+                j = int(j)
+                r = exact(j)
+                if r > eps:
+                    found.append((score(j, r), j, r))
+        if not found:
+            for j in np.where(rc > -1e3 * ferr)[0]:
+                j = int(j)
+                r = exact(j)
+                if r > eps:
+                    found.append((score(j, r), j, r))
+        if not found:
+            self._cand = []
+            return -1, eps
+        found.sort(key=lambda t: -t[0])
+        self._cand = [j for _, j, _ in found[:self.ncand]]
+        self._cand_ref = found[0][0]
+        return found[0][1], found[0][2].mid()
 
     def price_exact(self, y):
         """Generate columns at the positive local maxima of y.col on each allowed branch.
