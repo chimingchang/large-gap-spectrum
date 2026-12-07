@@ -36,3 +36,7 @@
 `zfit*.py`、`zconst_build.py`（由模不變性求 Z_{J,±1}(n+1/2)，結果在 `zconst_spin1.json`）、`dd.py`、`kernel3.py`、`inserted3.py`、`fine3.py`。第四部分的 float64 結果已被取代（a = 2 的 1.45 不成立）。
 
 執行：`pip install python-flint mpmath numba scipy`，然後 `python3 fine3.py <a> <g> [--margin 0.02] [--nb 40] [--mod]`（每點約 6 分鐘，僅限 g < 2）。
+
+## 原子範圍掃描（2026-12-07，RESULTS.md 第六部分）
+
+`scan4.py`（`scan2 <a> <Jatom> <g...>` 掃描能量上限與原子間距；`diag <a> <g...>` 依輸出自旋分解；`dump <a> <g>` 存出系統）、`diag2.py`（對偶證書與範圍外原子的約化成本）、`mplp2.py` 與 `mpcut.py`（Arb 單純形法與切平面迴圈，正確但慢）。

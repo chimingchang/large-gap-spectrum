@@ -1,0 +1,99 @@
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 4.44e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J=0 only", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=1", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=1", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 4.44e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=1", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=2", "result": "infeasible sigma 9.42e-02"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 2.58e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 3.24e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 4.12e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=9", "result": "infeasible sigma 4.26e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=1", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 4.77e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 5.66e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 1.92e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=1", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=2", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 1.58e-02"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 1.62e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 1.55e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=9", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=1", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 1.66e-01"}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 3.36e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 1.14e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=1", "result": "infeasible sigma 2.06e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=2", "result": "infeasible sigma 1.57e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 2.30e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 2.57e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 2.80e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=9", "result": "infeasible sigma 1.09e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=1", "result": "feasible"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 3.73e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 10.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 7.24e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "all rows", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=1", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=2", "result": "infeasible sigma 1.55e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 2.07e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 2.28e+00"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 3.77e-01"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=9", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=1", "result": "feasible"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 4, "rows": "all rows", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.7, "Emax": 24.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 2.44e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 4.78e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=1", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=2", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 7.08e-01"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 7.36e-01"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 2.95e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=9", "result": "infeasible sigma 4.74e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=1", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 5.34e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 10.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 5.85e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 5.50e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=1", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=2", "result": "infeasible sigma 3.36e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 4.51e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=4", "result": "undecided(4)"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 5.46e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=9", "result": "infeasible sigma 5.49e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=1", "result": "infeasible sigma 2.39e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 5.84e+00"}
+{"a": 1.0, "g": 0.85, "Emax": 24.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 6.70e+00"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 1.11e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=1", "result": "infeasible sigma 4.91e-01"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=2", "result": "infeasible sigma 2.94e+00"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=3", "result": "undecided(4)"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 3.98e+00"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 1.07e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J<=9", "result": "infeasible sigma 1.11e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=1", "result": "infeasible sigma 1.09e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 1.18e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 10.0, "Jcap": 2, "rows": "all rows", "result": "infeasible sigma 1.25e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "all rows", "result": "infeasible sigma 1.14e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=1", "result": "infeasible sigma 2.44e+00"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=2", "result": "infeasible sigma 8.00e+00"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=3", "result": "infeasible sigma 1.01e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=4", "result": "infeasible sigma 1.04e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=6", "result": "infeasible sigma 1.04e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J<=9", "result": "infeasible sigma 1.14e+01"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=1", "result": "infeasible sigma 9.58e+00"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J!=0", "result": "feasible"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 8, "rows": "rows J>=2", "result": "feasible"}
+{"a": 1.0, "g": 1.0, "Emax": 24.0, "Jcap": 4, "rows": "all rows", "result": "infeasible sigma 1.19e+01"}

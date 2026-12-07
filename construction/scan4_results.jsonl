@@ -1,0 +1,60 @@
+{"a": 2.0, "g": 1.05, "Emax": 10.0, "Jcap": 8, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 96, "topE": 9.99999999999999, "topJ": 8, "maxw": 53126788574207.04}
+{"a": 2.0, "g": 1.05, "Emax": 14.0, "Jcap": 8, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 103, "topE": 13.999999999999986, "topJ": 8, "maxw": 51068909820587.945}
+{"a": 2.0, "g": 1.05, "Emax": 18.0, "Jcap": 8, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 113, "topE": 17.99999999999997, "topJ": 8, "maxw": 65804559449317.72}
+{"a": 2.0, "g": 1.05, "Emax": 24.0, "Jcap": 8, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 119, "topE": 23.99999999999995, "topJ": 8, "maxw": 54924756602035.21}
+{"a": 2.0, "g": 1.1, "Emax": 10.0, "Jcap": 8, "thin": 4, "cond": 139728846.60021165, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.1, "Emax": 14.0, "Jcap": 8, "thin": 4, "cond": 139728846.60021165, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.1, "Emax": 18.0, "Jcap": 8, "thin": 4, "cond": 139728846.60021165, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.1, "Emax": 24.0, "Jcap": 8, "thin": 4, "cond": 139728846.60021165, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.15, "Emax": 10.0, "Jcap": 8, "thin": 4, "cond": 485320580.6738103, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.15, "Emax": 14.0, "Jcap": 8, "thin": 4, "cond": 485320580.6738103, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.15, "Emax": 18.0, "Jcap": 8, "thin": 4, "cond": 485320580.6738103, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.15, "Emax": 24.0, "Jcap": 8, "thin": 4, "cond": 485320580.6738103, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.2, "Emax": 10.0, "Jcap": 8, "thin": 4, "cond": 1596370786.779177, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.2, "Emax": 14.0, "Jcap": 8, "thin": 4, "cond": 1596370786.779177, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.2, "Emax": 18.0, "Jcap": 8, "thin": 4, "cond": 1596370786.779177, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.2, "Emax": 24.0, "Jcap": 8, "thin": 4, "cond": 1596370786.779177, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 10.0, "Jcap": 8, "step": 0.4, "thin": 4, "cond": 35878212.90451415, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 14.0, "Jcap": 8, "step": 0.4, "thin": 4, "cond": 35878212.90451415, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 18.0, "Jcap": 8, "step": 0.4, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 24.0, "Jcap": 8, "step": 0.4, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 10.0, "Jcap": 8, "step": 0.2, "thin": 4, "cond": 35878212.90451415, "result": "undecided(0)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 14.0, "Jcap": 8, "step": 0.2, "thin": 4, "cond": 35878212.90451415, "result": "undecided(0)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 18.0, "Jcap": 8, "step": 0.2, "thin": 4, "cond": 35878212.90451415, "result": "undecided(0)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 24.0, "Jcap": 8, "step": 0.2, "thin": 4, "cond": 35878212.90451415, "result": "undecided(0)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 10.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 94, "topE": 10.000000000000007, "topJ": 8, "maxw": 113786391142707.12}
+{"a": 2.0, "g": 1.05, "Emax": 14.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 103, "topE": 13.999999999999986, "topJ": 8, "maxw": 67408866663028.695}
+{"a": 2.0, "g": 1.05, "Emax": 18.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 2.0, "g": 1.05, "Emax": 24.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "feasible", "n_atoms": 120, "topE": 23.99999999999995, "topJ": 8, "maxw": 73566184770519.19}
+{"a": 1.0, "g": 0.55, "Emax": 10.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 49, "topE": 9.900000000000002, "topJ": 8, "maxw": 11055985.560171572}
+{"a": 1.0, "g": 0.55, "Emax": 14.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 52, "topE": 13.999999999999986, "topJ": 8, "maxw": 10776176.576745983}
+{"a": 1.0, "g": 0.55, "Emax": 18.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 55, "topE": 17.99999999999997, "topJ": 8, "maxw": 14264321.726073839}
+{"a": 1.0, "g": 0.55, "Emax": 24.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 60, "topE": 23.89999999999995, "topJ": 8, "maxw": 9976676.708133807}
+{"a": 1.0, "g": 0.55, "Emax": 10.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 47, "topE": 9.900000000000002, "topJ": 8, "maxw": 11077519.445646154}
+{"a": 1.0, "g": 0.55, "Emax": 14.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 50, "topE": 13.999999999999986, "topJ": 8, "maxw": 11049972.418241205}
+{"a": 1.0, "g": 0.55, "Emax": 18.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 54, "topE": 17.99999999999997, "topJ": 8, "maxw": 8269286.5745905675}
+{"a": 1.0, "g": 0.55, "Emax": 24.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 525.0778477554697, "result": "feasible", "n_atoms": 60, "topE": 23.89999999999995, "topJ": 8, "maxw": 11021479.349295491}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 14.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 18.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 10.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 14.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 18.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 1349.4961039207637, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 0.6, "Emax": 24.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 1349.4961039207637, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 10.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 13778153.165431198, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 14.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 13778153.165431198, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 18.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 13778153.165431198, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 24.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 13778153.165431198, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 10.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 13778153.165431198, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 14.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 13778153.165431198, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 18.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 13778153.165431198, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.02, "Emax": 24.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 13778153.165431198, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 10.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 14.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 18.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 24.0, "Jcap": 8, "step": 0.1, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 10.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 35878212.90451415, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 14.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 18.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 35878212.90451415, "result": "infeasible", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
+{"a": 1.0, "g": 1.05, "Emax": 24.0, "Jcap": 8, "step": 0.05, "thin": 4, "cond": 35878212.90451415, "result": "undecided(4)", "n_atoms": null, "topE": null, "topJ": null, "maxw": null}
