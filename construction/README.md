@@ -30,3 +30,9 @@
 `kloost.py`、`kernel2.py`、`inserted2.py`、`verify2.py` 取代 `kernel.py`、`inserted.py`、`verify_ins.py`。舊核的 Z_{J,J'}(1/2) 在高自旋對上錯到 10⁻²，舊的 `sol_*.pkl`、`solint_*.pkl` 不可用（見 RESULTS.md 第四部分）。
 
 執行：`python3 verify2.py <a> <g> [--margin 0.02] [--Jmax 13] [--mod] [--small]`。第一次執行要算 168 個自旋對的 Kloosterman 和到 2×10⁵（`_cache/`，四核約 1 小時）。
+
+## 多精度流程（2026-12-07，RESULTS.md 第五部分）
+
+`zfit*.py`、`zconst_build.py`（由模不變性求 Z_{J,±1}(n+1/2)，結果在 `zconst_spin1.json`）、`dd.py`、`kernel3.py`、`inserted3.py`、`fine3.py`。第四部分的 float64 結果已被取代（a = 2 的 1.45 不成立）。
+
+執行：`pip install python-flint mpmath numba scipy`，然後 `python3 fine3.py <a> <g> [--margin 0.02] [--nb 40] [--mod]`（每點約 6 分鐘，僅限 g < 2）。
